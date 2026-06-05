@@ -1,5 +1,5 @@
 import "./ui/ResponsiveDatagridTwo.css";
-import { createElement, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function ResponsiveDatagridTwo({
     breakpoints,
@@ -26,7 +26,7 @@ export function ResponsiveDatagridTwo({
         subtree: true // Set to true if changes must also be observed in descendants.
     };
 
-    function screenSizeCheck() {
+    const screenSizeCheck = () => {
         const breakpointsMap = breakpoints.reduce((map, breakpoint) => {
             map[breakpoint.for] = breakpoint;
             return map;
@@ -49,7 +49,8 @@ export function ResponsiveDatagridTwo({
         }
     }
 
-    function setGridColumns() {
+    const setGridColumns = () => {
+        console.info({ templateColumns });
         if (!templateColumns) {
             return;
         }
@@ -79,7 +80,7 @@ export function ResponsiveDatagridTwo({
         }
     }
 
-    function toggleTrCollapse(event, chevronBtn) {
+    const toggleTrCollapse = (event, chevronBtn) => {
         const notCollapsed = [
             ...document.querySelectorAll(".tr-resp-collapsible:not(.tr-resp-collapsible--collapsed)")
         ];
@@ -103,7 +104,7 @@ export function ResponsiveDatagridTwo({
     }
 
     // Check the column to insert the chevron
-    function renderChevron(row) {
+    const renderChevron = (row) => {
         // Check first TH if there is no chevron present
         if (!row.querySelector(".th.chevron-th")) {
             const selectTH =
@@ -135,14 +136,14 @@ export function ResponsiveDatagridTwo({
         }
     }
 
-    function renderCollapsibleDiv(row) {
+    const renderCollapsibleDiv = (row) => {
         const collapsibleDiv = `<div class="tr-resp-collapsible tr-resp-collapsible--collapsed"></div>`;
         if (!row.querySelector(".tr-resp-collapsible")) {
             row.insertAdjacentHTML("beforeend", collapsibleDiv);
         }
-    }
+    };
 
-    function moveColumnsInsideCollapsibleDiv(row) {
+    const moveColumnsInsideCollapsibleDiv = (row) => {
         const endIndex = keepLastBoolean ? -1 : 0;
         const THs = [...row.querySelectorAll(".th")];
 
@@ -198,7 +199,7 @@ export function ResponsiveDatagridTwo({
         }
     }
 
-    function renderElements() {
+    const renderElements = () => {
         // Process each row
         datagridRowsRef.current.forEach(row => {
             renderCollapsibleDiv(row);
@@ -212,17 +213,17 @@ export function ResponsiveDatagridTwo({
         );
     }
 
-    function resetCollapsibles() {
+    const resetCollapsibles = () => {
         const allCollapsibles = [...(datagridWidgetRef.current?.querySelectorAll(".tr-resp-collapsible") || [])];
         allCollapsibles.forEach(collapsible => collapsible.remove());
     }
 
-    function resetHiddenColumns() {
+    const resetHiddenColumns = () => {
         const hiddenColumns = [...datagridWidgetRef.current?.querySelectorAll(".th.hidden, .td.hidden")];
         hiddenColumns.forEach(hiddenColumn => hiddenColumn.classList.remove("hidden"));
     }
 
-    function resetChevrons() {
+    const resetChevrons = () => {
         const rows = [...datagridWidgetRef.current.querySelectorAll('.tr[role="row"]')];
         rows.forEach(row => {
             row.querySelector(".th.chevron-th")?.remove();
@@ -230,7 +231,7 @@ export function ResponsiveDatagridTwo({
         });
     }
 
-    function onSort() {
+    const onSort = () => {
         setTimeout(() => {
             resetCollapsibles();
             resetHiddenColumns();
