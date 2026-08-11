@@ -1,6 +1,55 @@
 import "./ui/ResponsiveDatagridTwo.css";
 import { useEffect, useRef, useState } from "react";
 
+const GRID_TEMPLATE_VAR = "--widgets-grid-template-columns";
+const GRID_TEMPLATE_LEGACY = "grid-template-columns";
+
+const readGridTemplateColumns = element => {
+    if (!element) {
+        return null;
+    }
+
+    const cssVar = element.style.getPropertyValue(GRID_TEMPLATE_VAR).trim();
+    if (cssVar) {
+        return { property: GRID_TEMPLATE_VAR, value: cssVar };
+    }
+
+    const legacy = element.style.gridTemplateColumns?.trim();
+    if (legacy) {
+        return { property: GRID_TEMPLATE_LEGACY, value: legacy };
+    }
+
+    const styleAttr = element.getAttribute("style") || "";
+    const cssVarMatch = styleAttr.match(/--widgets-grid-template-columns:\s*([^;]+)/);
+    if (cssVarMatch) {
+        return { property: GRID_TEMPLATE_VAR, value: cssVarMatch[1].trim() };
+    }
+
+    const legacyMatch = styleAttr.match(/(?:^|;)\s*grid-template-columns:\s*([^;]+)/);
+    if (legacyMatch) {
+        return { property: GRID_TEMPLATE_LEGACY, value: legacyMatch[1].trim() };
+    }
+
+    return null;
+};
+
+const writeGridTemplateColumns = (element, property, value) => {
+    if (!element || !property || !value) {
+        return;
+    }
+
+    const normalized = value.replace(/;$/, "").trim();
+
+    if (property === GRID_TEMPLATE_VAR) {
+        element.style.setProperty(GRID_TEMPLATE_VAR, normalized);
+        // Avoid leftover legacy writes from older widget versions fighting subgrid layout
+        element.style.removeProperty(GRID_TEMPLATE_LEGACY);
+        return;
+    }
+
+    element.style.setProperty(GRID_TEMPLATE_LEGACY, normalized);
+};
+
 export function ResponsiveDatagridTwo({
     breakpoints,
     dataGridWidget,
@@ -50,12 +99,11 @@ export function ResponsiveDatagridTwo({
     }
 
     const setGridColumns = () => {
-        console.info({ templateColumns });
-        if (!templateColumns) {
+        if (!templateColumns?.value) {
             return;
         }
 
-        const columnArray = templateColumns.replace("grid-template-columns: ", "").split(/ (?![^()]*\))/);
+        const columnArray = templateColumns.value.split(/ (?![^()]*\))/);
         const maxColumnArray = columnArray.slice(
             0,
             columnArray.length - (columnArray.length - maxColumns) + (keepLastBoolean ? -1 : 0)
@@ -75,9 +123,7 @@ export function ResponsiveDatagridTwo({
             maxColumnArray.splice(2, 1, "1fr");
         }
 
-        if (tableContent) {
-            tableContent.setAttribute("style", `grid-template-columns: ${maxColumnArray.join(" ").replace(";", "")};`);
-        }
+        writeGridTemplateColumns(tableContent, templateColumns.property, maxColumnArray.join(" "));
     }
 
     const toggleTrCollapse = (event, chevronBtn) => {
@@ -246,8 +292,8 @@ export function ResponsiveDatagridTwo({
 
             // For desktop leave / restore default. For other situations update to mobile / tablet columns
             if (screenMode === "large-desktop") {
-                if (tableContent) {
-                    tableContent?.setAttribute("style", templateColumns);
+                if (tableContent && templateColumns) {
+                    writeGridTemplateColumns(tableContent, templateColumns.property, templateColumns.value);
                     resetCollapsibles();
                     resetHiddenColumns();
                     resetChevrons();
@@ -323,7 +369,7 @@ export function ResponsiveDatagridTwo({
 
     useEffect(() => {
         if (tableContent) {
-            setTemplateColumns(tableContent.getAttribute("style"));
+            setTemplateColumns(readGridTemplateColumns(tableContent));
             screenSizeCheck();
             setCanRender(true);
         }
